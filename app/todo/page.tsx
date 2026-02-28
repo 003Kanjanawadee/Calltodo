@@ -1,47 +1,141 @@
 "use client"
-
 import { useEffect, useState } from "react"
 
-interface TodoType {
+interface DataItem {
   id: number
-  title: string
-  completed: boolean
 }
 
-const Todo = () => {
-  const [todos, setTodos] = useState<TodoType[]>([])
+const useFetch = <T extends DataItem>(url: string) => {
+  const [data, setData] = useState<T[]>([])
 
   useEffect(() => {
-    const fetchTodos = async () => {
-      const res = await fetch("https://jsonplaceholder.typicode.com/todos")
-      const data = await res.json()
-      setTodos(data.slice(0, 5)) // เอาแค่ 5 ตัวแรกให้เหมือนในสไลด์
+    const fetchData = async () => {
+      try {
+        const res = await fetch(url)
+        const result = await res.json()
+        setData(result)
+      } catch (error) {
+        console.error("Error fetching data:", error)
+      }
     }
 
-    fetchTodos()
-  }, [])
+    fetchData()
+  }, [url])
 
-  return (
-    <>
-      <h1 className="text-2xl font-bold text-purple-600">
-        Fetch From API
-      </h1>
+  return data
+}
 
-      <ul>
-        {todos.map((todo) => (
-          <li key={todo.id}>
-            {todo.title}
-          </li>
-        ))}
-      </ul>
-    </>
-  )
+interface Todo {
+  id: number
+  title: string
 }
 
 export default function Page() {
+  const apiTodos = useFetch<Todo>(
+    "https://jsonplaceholder.typicode.com/todos"
+  )
+
+  const [todos, setTodos] = useState<Todo[]>([])
+  const [newTodo, setNewTodo] = useState("")
+
+  useEffect(() => {
+    setTodos(apiTodos.slice(0, 10))
+  }, [apiTodos])
+
+  const addTodo = () => {
+    if (!newTodo.trim()) return
+
+    setTodos(prev => [
+      ...prev,
+      { id: Date.now(), title: newTodo }
+    ])
+
+    setNewTodo("")
+  }
+
   return (
-    <>
-      <Todo />
-    </>
+    <div
+      style={{
+        background: "linear-gradient(135deg, #667eea, #764ba2)",
+        padding: "30px",
+        width: "420px",
+        margin: "60px auto",
+        fontFamily: "Arial",
+        borderRadius: "12px",
+        boxShadow: "0 10px 25px rgba(0,0,0,0.2)"
+      }}
+    >
+
+      <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
+        <div
+          style={{
+            backgroundColor: "#ffffff",
+            padding: "10px",
+            flex: 1,
+            textAlign: "center",
+            fontWeight: "bold",
+            borderRadius: "8px",
+            color: "#333"
+          }}
+        >
+          Todo List
+        </div>
+
+        <button
+          onClick={addTodo}
+          style={{
+            backgroundColor: "#00e5a8",
+            border: "none",
+            padding: "10px 15px",
+            cursor: "pointer",
+            fontWeight: "bold",
+            borderRadius: "8px",
+            transition: "0.3s"
+          }}
+        >
+          Add
+        </button>
+      </div>
+
+      <input
+        value={newTodo}
+        onChange={(e) => setNewTodo(e.target.value)}
+        placeholder="Add new todo..."
+        style={{
+          width: "100%",
+          padding: "10px",
+          marginBottom: "20px",
+          borderRadius: "8px",
+          border: "none",
+          outline: "none",
+          fontSize: "14px"
+        }}
+      />
+
+      <div
+        style={{
+          backgroundColor: "#ffffff",
+          padding: "15px",
+          borderRadius: "10px",
+          maxHeight: "250px",
+          overflowY: "auto"
+        }}
+      >
+        <ul style={{ listStyleType: "disc", paddingLeft: "20px" }}>
+          {todos.map(todo => (
+            <li
+              key={todo.id}
+              style={{
+                marginBottom: "8px",
+                color: "#444",
+                fontSize: "14px"
+              }}
+            >
+              {todo.title}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   )
 }
